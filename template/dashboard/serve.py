@@ -244,8 +244,9 @@ def verify_sources() -> int:
         if re.match(r"^(https?:|data:|hf:|mailto:)", h0) or not h0:
             continue
         pre = h0.split(":", 1)[0] if re.match(r"^[a-z][\w-]*:", h0) else ""
-        if (h0.startswith("commit:") and not has_git) or (pre in SIBLINGS and pre not in sib):
-            skipped += 1  # e.g. a git-archive export: no history / no sibling repo to check against
+        local_only = any(h0.startswith(x) for x in CONFIG.get("local_only") or [])  # e.g. git-ignored notes
+        if (h0.startswith("commit:") and not has_git) or (pre in SIBLINGS and pre not in sib) or (local_only and not has_git):
+            skipped += 1  # e.g. a git-archive export: no history / no sibling repo / no git-ignored local files
             continue
         checked += 1
         if pre in SIBLINGS and h0[len(pre) + 1:].startswith("commit:"):

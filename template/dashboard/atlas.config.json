@@ -8,5 +8,6 @@
   "map": {
     "area_order": [],
     "bands": []
-  }
+  },
+  "local_only": []
 }

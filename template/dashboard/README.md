@@ -9,7 +9,7 @@ make atlas-inbox      # open comment threads (the user talks to Claude by commen
 
 Repo specifics live in **`atlas.config.json`**: title, author, `data_root` (data outside git; `data:` refs copy paths only),
 `siblings` (`{"prefix": "dirname"}` — other repos referenced as `prefix:path`), `review_progress_url` (optional live
-labeling progress), `live_models` (regex rules that read which model files the code loads → `--verify`), and the Map's
+labeling progress), `local_only` (ref prefixes of git-ignored local files — skipped by `--verify` outside a git checkout), `live_models` (regex rules that read which model files the code loads → `--verify`), and the Map's
 `bands` / `area_order`. Content lives in `data/*.json` (schema: `SCHEMA.md`); the page is a generic renderer — edit JSON, never HTML.
 
 Tabs: Overview · **Map** (layered frames: whole system → one frame per area "the life of one X" → opened-up drill-downs;
