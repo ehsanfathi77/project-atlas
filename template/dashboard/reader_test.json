@@ -1,0 +1,14 @@
+{
+  "purpose": "Cold-reader test: a reader with no repo access answers these from the page alone. Write answers from RAW sources (code, git, reports), never from the atlas. A question passes if the answer contains every `must` fact.",
+  "updated": "YYYY-MM-DD",
+  "questions": [
+    {
+      "id": "q1",
+      "q": "(a question a newcomer must answer in < 30 s, e.g. why is X not deployed?)",
+      "must": [
+        "fact 1"
+      ],
+      "source": "file / commit the answer comes from"
+    }
+  ]
+}

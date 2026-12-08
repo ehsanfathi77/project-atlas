@@ -1,0 +1,4 @@
+cytoscape@3.35.0 MIT
+cytoscape-dagre@2.5.0 MIT
+dagre@0.8.5 MIT
+elkjs@0.12.2 EPL-2.0 (lib/elk.bundled.js)
