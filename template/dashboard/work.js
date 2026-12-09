@@ -199,6 +199,9 @@
           <div class="wm-mini">${BR.map(([k, , c]) => `<i style="--c:${c}" title="${k}">${w[k].length}</i>`).join("")}</div></div>`; }).join("")}</div>
         <div class="wm-col wm-branches" id="wm-br"></div></div>`;
     const drawArea = () => {
+      if (!W.area || !work[W.area]) { // fresh atlas: no stories / config areas yet
+        $("#wm-br").innerHTML = '<p class="muted">No areas yet: add stories, or <code>areas</code> in atlas.config.json.</p>'; return;
+      }
       const w = work[W.area];
       $("#wm-br").innerHTML = `<div class="wm-head"><a href="#/stories/${esc(W.area)}">${esc(areaTitle(W.area))} — story →</a></div>` + BR.map(([k, l, c]) => {
         const list = w[k], cap = k === "blocked" ? 8 : 7;
