@@ -223,14 +223,18 @@ def verify_sources() -> int:
         found = set(re.findall(rule["pattern"], src.read_text()))
         live |= found
         pre, stem = rule.get("atlas_prefix", ""), rule.get("stem", "")
-        by_path = {str(m.get("path", "")).removeprefix(pre): m for m in models if str(m.get("path", "")).startswith(pre)}
+        # a model names the rule that proves it live with `live_via` (repos with several deploy paths, e.g. SageMaker
+        # registry + Ray Serve); a model without one is checked by every rule not marked "default": false
+        mine = [m for m in models if m.get("live_via") == rule.get("id")
+                or (not m.get("live_via") and rule.get("default", True))]
+        by_path = {str(m.get("path", "")).removeprefix(pre): m for m in mine if str(m.get("path", "")).startswith(pre)}
         for p in sorted(found):
             m = by_path.get(p)
             if m is None:
                 problems.append(f"live model: {rule['file']} loads {p}, no atlas model has that path")
             elif m.get("status") != "deployed":
                 problems.append(f"live model: {rule['file']} loads {m['id']} but the atlas says {m.get('status')!r}")
-        for m in models:
+        for m in mine:
             p = str(m.get("path", ""))
             if m.get("status") == "deployed" and p.startswith(pre) and p[len(pre):].startswith(stem) and p[len(pre):] not in found:
                 problems.append(f"live model: atlas says {m['id']} is deployed, {rule['file']} does not load {p[len(pre):]}")
@@ -367,7 +371,10 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/config":
             return self._json({"title": CONFIG.get("title", "Project Atlas"), "author": CONFIG.get("author", "me"),
                                "data_root": CONFIG.get("data_root", ""), "siblings": sorted(SIBLINGS),
-                               "review": bool(CONFIG.get("review_progress_url")), "map": CONFIG.get("map") or {}})
+                               "review": bool(CONFIG.get("review_progress_url")), "map": CONFIG.get("map") or {},
+                               # work.js: area grouping, branch thresholds, links (no secrets live in these keys)
+                               "areas": CONFIG.get("areas") or {}, "branches": CONFIG.get("branches") or {},
+                               "linear": CONFIG.get("linear") or {}, "github_repo": CONFIG.get("github_repo", "")})
         if path == "/api/review-progress":  # live labeling progress from a local review UI (localhost only)
             import urllib.request
             url = os.environ.get("ATLAS_REVIEW_URL") or CONFIG.get("review_progress_url")

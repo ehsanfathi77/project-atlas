@@ -326,6 +326,7 @@ def _emit_lineage(d: dict, nodes: dict, add, link) -> None:
     for y, mid in sorted(used):
         if "data:" + y in ids and "model:" + mid in ids:
             link("data:" + y, "model:" + mid, "used by", "lineage", detail=trained.get(mid, ""))
+    for m in models:
         r = m.get("replaced_by")
         if r and "model:" + r in ids:
             link("model:" + m["id"], "model:" + r, "replaced by", "lineage", style="dashed")
