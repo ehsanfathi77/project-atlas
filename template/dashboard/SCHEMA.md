@@ -160,6 +160,9 @@ Layout is automatic from lanes/cols/rows — never give pixel coordinates.
 Node types (color/shape): **code** (blue box) a job/service/stage · **artifact** (yellow box) a file a step writes ·
 **store** (yellow cylinder) data at rest · **model** (purple) · **gate** (orange diamond) a check/decision ·
 **person** (orange rounded) someone who decides/acts · **external** (outlined) outside this repo · **ui** (teal) a screen.
+Optional `from_port` / `to_port` on an edge name the box INSIDE the frame that the `from` / `to` box opens where the arrow
+really starts / ends (e.g. `"to": "rank", "to_port": "q-embed"`). Explore then moves the arrow onto that inner box when the box
+is opened; without a port it uses the opened frame's single entry / exit box if there is exactly one, else the frame border.
 Edge labels say what moves. Dashed edge = by hand / planned / not connected yet; `fallback` = taken only on failure; `fail` = error path.
 Callout kinds render as tinted panels below the lanes. Example callouts must use synthetic/golden data — never real customer values.
 

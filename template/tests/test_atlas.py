@@ -105,3 +105,15 @@ def test_verify_catches_drift(monkeypatch, tmp_path):
     d["decisions"]["items"] = [{"id": "d1", "title": "t", "refs": [{"label": "x", "href": "docs/__does_not_exist__.md"}]}]
     monkeypatch.setattr(serve, "load_data", lambda: (d, []))
     assert serve.verify_sources() == 1
+
+
+def test_ports_move_arrows_into_opened_boxes():
+    d = tiny()
+    d["map"]["frames"][0]["lanes"][0]["nodes"].append({"id": "c", "type": "code", "title": "C"})
+    d["map"]["frames"][0]["edges"].append({"from": "c", "to": "a", "label": "in", "to_port": "x"})
+    t = tree.build(d)
+    edges = {(e["label"]): e for e in t["edges"]}
+    assert edges["in"]["to"] == "map:a-1/x"          # explicit port
+    assert edges["data"]["from"] == "map:a-1/y"      # inferred: a-1 has exactly one exit box
+    d["map"]["frames"][0]["edges"][-1]["to_port"] = "nope"
+    assert any("port 'nope'" in e for e in tree.check(tree.build(d), d)[0])

@@ -218,10 +218,12 @@
   function drawEdges(animate) {
     const L = X.layout, svg = $("#xedges"), lab = $("#xlabels");
     let p = "", l = "";
-    const selSet = X.sel ? new Set([X.sel]) : null;
+    // the selection is a SUBTREE: when the selected box is opened, its arrows follow onto the boxes inside it
+    const inside = (id) => !!X.sel && (id === X.sel || ancestors(id).includes(X.sel));
     for (const e of X.edges) {
       const r = L.edges[e.id]; if (!r || !r.sections) continue;
-      const hot = selSet && (selSet.has(e.from) || selSet.has(e.to)), dim = selSet && !hot;
+      const a = inside(e.from), b = inside(e.to);
+      const hot = !!X.sel && a !== b, dim = !!X.sel && !hot && !(a && b);
       for (const s of r.sections) {
         const pts = [s.startPoint, ...(s.bendPoints || []), s.endPoint];
         p += `<path class="xe k-${e.kind} s-${e.style || "solid"} ${e.rolled ? "rolled" : ""} ${hot ? "hot" : ""} ${dim ? "dim" : ""}" d="M${pts.map((q) => `${q.x},${q.y}`).join("L")}" marker-end="url(#xarrow${hot ? "h" : ""})"/>`;
@@ -235,12 +237,12 @@
       for (const e of X.tree.edges) {
         if (!e.focus) continue;
         const a = rep(e.from), b = rep(e.to); if (!a || !b || a === b) continue;
-        if (a !== X.sel && b !== X.sel) continue;
+        if (inside(a) === inside(b)) continue; // only links that leave the selected box (or what is inside it)
         const A = L.nodes[a], B = L.nodes[b]; if (!A || !B) continue;
         const x1 = A.x + A.w / 2, y1 = A.y + A.h, x2 = B.x + B.w / 2, y2 = B.y;
         const cy = (y1 + y2) / 2;
         p += `<path class="xe k-bind hot" d="M${x1},${y1} C${x1},${cy} ${x2},${cy} ${x2},${y2}" marker-end="url(#xarrowh)"/>`;
-        const other = X.byId[a === X.sel ? b : a];
+        const other = X.byId[inside(a) ? b : a];
         l += `<div class="xl k-bind hot" data-xfocus="${esc(e.to)}" style="left:${(x1 + x2) / 2 - 70}px;top:${cy - 9}px;width:140px">is → ${esc(other.title)}</div>`;
       }
     }

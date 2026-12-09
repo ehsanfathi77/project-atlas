@@ -99,8 +99,11 @@ def build(d: dict) -> dict:
         for e in fr.get("edges", []):
             link(f"map:{fid}/{e['from']}", f"map:{fid}/{e['to']}", e.get("label", ""), "flow",
                  style=e.get("style", "solid"), detail=e.get("detail", ""), where=fr.get("title", fid))
+            port_edges.append((edges[-1], fid, e))
         return made
 
+    port_edges: list[tuple[dict, str, dict]] = []
+    port_errors: list[str] = []
     if "overview" in frames:
         claimed = {"overview"}
         queue = [emit_frame("overview", None, True)]
@@ -125,6 +128,26 @@ def build(d: dict) -> dict:
         for nid, n in nodes.items():  # resolve jump targets to the box that holds the frame
             if n.get("jump"):
                 n["jump"] = next((k for k, v in nodes.items() if (v.get("frame") or {}).get("id") == n["jump"]), None)
+
+        # ports: an arrow into / out of a box that opens a frame really starts or ends at one box INSIDE that frame
+        # (`to_port` / `from_port` on the edge, else the frame's single entry / exit). Pointing the edge at the inner box
+        # lets the browser's roll-up do the rest: closed → the arrow lands on the box; opened → on the inner box.
+        def resolve(fid: str, nid: str, port: str | None, incoming: bool, depth: int = 0) -> str:
+            full = f"map:{fid}/{nid}"
+            inner = (nodes.get(full, {}).get("frame") or {}).get("id")
+            if not inner or depth > 6:
+                return full
+            if port:
+                if f"map:{inner}/{port}" in nodes:
+                    return resolve(inner, port, None, incoming, depth + 1)
+                port_errors.append(f"map:{fid}: port {port!r} is not a box in frame {inner}")
+                return full
+            ends = _ends(frames[inner], incoming)
+            return resolve(inner, ends[0], None, incoming, depth + 1) if len(ends) == 1 else full
+
+        for edge, fid, e in port_edges:
+            edge["from"] = resolve(fid, e["from"], e.get("from_port"), False)
+            edge["to"] = resolve(fid, e["to"], e.get("to_port"), True)
 
     # ------------------------------------------------------------------ arms of work (stories)
     stories = (d.get("stories") or {}).get("items", [])
@@ -212,9 +235,19 @@ def build(d: dict) -> dict:
 
     for n in nodes.values():
         n.pop("_why", None)
+    nodes_out_errors = port_errors
     for e in edges:
         e["id"] = f"{e['kind']}:{e['from']}>{e['to']}"
-    return {"nodes": sorted(nodes.values(), key=lambda n: n["order"]), "edges": edges, "budget": BUDGET}
+    return {"nodes": sorted(nodes.values(), key=lambda n: n["order"]), "edges": edges, "budget": BUDGET,
+            "port_errors": nodes_out_errors}
+
+
+def _ends(frame: dict, incoming: bool) -> list[str]:
+    """A frame's entry boxes (no arrow in, at least one out) or exit boxes (no arrow out, at least one in)."""
+    ids = [n["id"] for lane in frame.get("lanes", []) for n in lane.get("nodes", [])]
+    ins = {e["to"] for e in frame.get("edges", [])}
+    outs = {e["from"] for e in frame.get("edges", [])}
+    return [i for i in ids if i not in ins and i in outs] if incoming else [i for i in ids if i not in outs and i in ins]
 
 
 def _entity_states(d: dict) -> dict[str, str | None]:
@@ -347,7 +380,7 @@ def _families(ms: list[dict]) -> dict[str | None, list[dict]]:
 
 def check(tree: dict, d: dict) -> tuple[list[str], list[str]]:
     """Invariants of the projection. Returns (errors, warnings)."""
-    errors: list[str] = []
+    errors: list[str] = list(tree.get("port_errors") or [])
     warnings: list[str] = []
     ids = {n["id"] for n in tree["nodes"]}
     for n in tree["nodes"]:
