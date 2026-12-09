@@ -115,7 +115,7 @@
       ${n.step ? `<span class="mn-step">${n.step}</span>` : ""}
       ${n.opens ? `<span class="mn-open" data-fly="${esc(n.opens)}" title="Open: ${esc(S.ent["frame:" + n.opens]?.title || n.opens)}">⤵</span>` : ""}
       <div class="mn-t">${esc(n.title)}</div><div class="mn-x">${md(n.text || "")}</div>
-      <div class="mn-foot">${n.status ? `<span class="spill sp-${esc(n.status)}">${esc(n.status.toUpperCase())}</span>` : ""}${b && b.status && !n.status ? `<span class="spill sp-${esc(norm(b.status))}">${esc(String(b.status).toUpperCase())}</span>` : ""}${liveText(n.bind)}${cnt(a)}</div>
+      <div class="mn-foot">${n.status ? `<span class="spill sp-${esc(n.status)}">${esc(n.status.toUpperCase())}</span>` : ""}${b && b.status && !n.status ? `<span class="spill sp-${esc(norm(b.status))}">${esc(String(b.status).toUpperCase())}</span>` : ""}${liveText(n.bind)}${cnt(a)}${window.atlasNodeExtra ? window.atlasNodeExtra(fid, n) : ""}</div>
       ${loose ? `<div class="mn-loose">${loose}</div>` : ""}
     </div>`;
   }

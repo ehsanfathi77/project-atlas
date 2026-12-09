@@ -18,7 +18,7 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "template"
 MAKE = """
 # ---- Project Atlas (dashboard/README.md)
 ATLAS_PORT ?= {port}
-.PHONY: atlas atlas-check atlas-verify atlas-inbox
+.PHONY: atlas atlas-check atlas-verify atlas-inbox atlas-branches atlas-linear
 atlas:  ## serve the project atlas on http://127.0.0.1:$(ATLAS_PORT)
 \tpython3 dashboard/serve.py --port $(ATLAS_PORT)
 
@@ -30,6 +30,12 @@ atlas-verify:  ## atlas claims vs the code + git (live models, every ref exists)
 
 atlas-inbox:  ## print open atlas comment threads
 \tpython3 dashboard/serve.py --inbox
+
+atlas-branches:  ## snapshot remote branches vs the base branch (git fetch first) -> data/branches.json
+\tpython3 dashboard/importers/git_branches.py --fetch
+
+atlas-linear:  ## snapshot Linear tickets (needs LINEAR_API_KEY in the environment) -> data/linear.json
+\tpython3 dashboard/importers/linear.py
 """
 
 
@@ -51,7 +57,7 @@ def main() -> int:
     if dst.exists() and not a.force:
         print(f"{dst} exists — use --force to refresh the code (data/, comments.jsonl and atlas.config.json are kept)")
         return 1
-    keep = {"data", "comments.jsonl", "atlas.config.json", "reader_test.json"} if dst.exists() else set()
+    keep = {"data", "comments.jsonl", "atlas.config.json", "reader_test.json", "LOCAL.md"} if dst.exists() else set()
     for src in (TEMPLATE / "dashboard").iterdir():
         if src.name in keep or src.name == "__pycache__":
             continue

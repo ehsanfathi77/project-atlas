@@ -409,3 +409,27 @@ body.view-map #main { padding: 0; height: calc(100vh - var(--topbar)); overflow:
 .mconnl:hover { background: #4a2a10; color: #fff; } .mconnl.up { border-style: dashed; }
 .mn .mxb { top: -13px; right: 24px; } .mn .mxb > span { font-size: 12.5px; line-height: 19px; padding: 0 7px; }
 #mapvp #xpop { z-index: 70; }
+
+/* ---- Work map (work.js) */
+.wm { position: relative; display: grid; grid-template-columns: minmax(200px, 260px) minmax(220px, 280px) minmax(320px, 1fr); gap: 56px; align-items: start; padding: 6px 4px 30px; }
+.wm-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.wm-col { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; }
+.wm-card { background: #111823; border: 1px solid #243041; border-radius: 10px; padding: 9px 11px; }
+.wm-card.root { border-color: #7aa2ff; position: sticky; top: 70px; }
+.wm-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.wm-chips span { border: 1px solid; border-radius: 10px; padding: 1px 7px; font-size: 11px; }
+.wm-card.area { cursor: pointer; padding: 7px 10px; }
+.wm-card.area:hover { border-color: #4a5d78; }
+.wm-card.area.on { border-color: #7aa2ff; background: #142035; }
+.wm-card.area.hot { box-shadow: inset 3px 0 0 #f0883e; }
+.wm-at { font-weight: 600; font-size: 13px; }
+.wm-mini { display: flex; gap: 4px; margin-top: 4px; }
+.wm-mini i { font-style: normal; font-size: 11px; min-width: 22px; text-align: center; border-radius: 6px; padding: 0 4px; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.wm-head { font-size: 13px; margin-bottom: 2px; }
+.wm-card.br { border-left: 3px solid var(--c); }
+.wm-bt { font-weight: 600; color: var(--c); margin-bottom: 4px; }
+.wm-leaf { padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.wm-leaf:hover { background: #18243a; }
+.wm-leaf.warn { color: #d29922; } .wm-leaf.bad { color: #f85149; } .wm-leaf.idle { opacity: .7; }
+.mn-work { margin-left: auto; font-size: 11px; color: #58a6ff; border: 1px solid #2f4a6e; border-radius: 9px; padding: 0 6px; text-decoration: none; white-space: nowrap; }
+@media (max-width: 900px) { .wm { grid-template-columns: 1fr; gap: 14px; } .wm-lines { display: none; } .wm-card.root { position: static; } }

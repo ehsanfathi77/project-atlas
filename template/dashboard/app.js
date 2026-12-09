@@ -7,7 +7,7 @@ const sibRe = () => new RegExp(`^(${(S.cfg.siblings || []).map((p) => p.replace(
 try { if (window.cytoscapeDagre) cytoscape.use(window.cytoscapeDagre); } catch (e) { /* already registered */ }
 
 const VIEWS = [
-  ["overview", "◉", "Overview"], ["pipeline", "⇢", "Pipeline & modes"], ["mindmap", "✺", "Mind map"],
+  ["overview", "◉", "Overview"], ["mindmap", "✺", "Work map"], ["branches", "⑂", "Branches"], ["tickets", "▶", "Tickets"], ["pipeline", "⇢", "Pipeline & modes"],
   ["stories", "☍", "Stories"], ["models", "▣", "Models"], ["data", "⛁", "Data & labels"],
   ["performance", "📈", "Performance"], ["experiments", "⚗", "Experiments"], ["decisions", "⚖", "Decisions"],
   ["loose", "⚑", "Loose ends"], ["comments", "💬", "Comments"],
@@ -249,7 +249,8 @@ const curView = () => (location.hash.replace(/^#\/?/, "").split("!")[0].split("/
 const curParam = () => decodeURIComponent(location.hash.replace(/^#\/?/, "").split("!")[0].split("/").slice(1).join("/") || "");
 function nav() {
   const counts = { models: items("models").length, data: items("data").length, stories: items("stories").length, experiments: items("experiments").length,
-    decisions: items("decisions").length, loose: items("loose_ends").filter((x) => x.status !== "done").length };
+    decisions: items("decisions").length, loose: items("loose_ends").filter((x) => x.status !== "done").length,
+    branches: (S.data?.branches?.items || []).filter((b) => /active|idle/.test(b.state)).length || "", tickets: (S.data?.linear?.items || []).filter((t) => t.state_type === "started").length || "" };
   $("#sidebar").innerHTML = VIEWS.map(([id, ico, label]) => `${id === "stories" || id === "comments" ? '<div class="sep"></div>' : ""}<a href="#/${id}" id="nav-${id}" class="${curView() === id ? "on" : ""}"><span class="ico">${ico}</span>${label}<span class="cnt">${counts[id] ?? ""}</span></a>`).join("")
     + `<div class="sep"></div><div class="muted small" style="padding:4px 10px">Data: <code>dashboard/data/</code><br>Schema: <a href="#" data-ref="dashboard/SCHEMA.md">SCHEMA.md</a><br><a href="#" data-ref="dashboard/README.md">How to update</a></div>`;
 }
@@ -391,68 +392,7 @@ VIEWS_FN.pipeline = () => {
   $("#pl-dir").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; dir = b.dataset.v; $("#pl-dir").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw(); };
 };
 
-// ---- mind map
-VIEWS_FN.mindmap = () => {
-  const groups = [
-    ["stages", "Pipeline", "#3fb950", true], ["stories", "Stories", "#b48cff", true], ["models", "Models", "#58a6ff", true], ["data", "Data", "#39c5cf", true],
-    ["decisions", "Decisions", "#d2b622", true], ["loose", "Loose ends", "#f0883e", true], ["experiments", "Experiments", "#ff7eb6", false], ["steps", "Story steps", "#8a7fd4", false],
-  ];
-  const on = Object.fromEntries(groups.map((g) => [g[0], g[3]]));
-  let cross = true;
-  $("#main").innerHTML = `${head("Mind map", "Everything in one graph: the root branches into pipeline, stories, models, data, decisions and loose ends; faint lines are cross-links (model ↔ stage, story ↔ model, data ↔ model …). Click a node for details; double-click to focus its neighbourhood.")}
-    <div class="toolbar">${groups.map((g) => `<label class="chip" style="border-color:${g[2]}"><input type="checkbox" data-g="${g[0]}" ${g[3] ? "checked" : ""}> ${g[1]}</label>`).join("")}
-      <label class="chip"><input type="checkbox" id="mm-cross" checked> cross-links</label><button class="btn small" id="mm-reset">Reset focus</button><button class="btn small" id="mm-fit">Fit</button></div>
-    <div id="cy" class="graph"></div>`;
-  const draw = () => {
-    if (S.cy) S.cy.destroy();
-    // Deterministic radial layout: hubs on an inner ring, each hub owns an angular sector sized by its item count,
-    // items fill concentric rings inside that sector (sorted so related items sit together).
-    const G = Object.fromEntries(groups.map((g) => [g[0], g]));
-    const lists = {
-      stages: (S.data.architecture?.stages || []).slice().sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((s) => ["stage:" + s.id]),
-      stories: items("stories").map((s) => ["story:" + s.id]),
-      steps: on.stories ? items("stories").flatMap((st) => (st.steps || []).map((p) => [`step:${st.id}/${p.id}`, "story:" + st.id])) : [],
-      models: items("models").slice().sort((a, b) => String(a.stage).localeCompare(String(b.stage)) || (dateKey(a.date) || 0) - (dateKey(b.date) || 0)).map((m) => ["model:" + m.id]),
-      data: items("data").slice().sort((a, b) => String(a.kind).localeCompare(String(b.kind))).map((d) => ["data:" + d.id]),
-      decisions: items("decisions").map((d) => ["decision:" + d.id]),
-      loose: items("loose_ends").filter((x) => x.status !== "done").sort((a, b) => String(a.area).localeCompare(String(b.area))).map((d) => ["loose:" + d.id]),
-      experiments: items("experiments").slice().sort((a, b) => String(a.story).localeCompare(String(b.story))).map((d) => ["exp:" + d.id]),
-    };
-    const active = groups.filter((g) => on[g[0]] && lists[g[0]].length);
-    const total = active.reduce((a, g) => a + lists[g[0]].length + 4, 0);
-    const els = [{ data: { id: "root", label: S.cfg.title.replace(/\s*atlas$/i, "") || "Project", color: "#7aa2ff", size: 90 }, position: { x: 0, y: 0 }, classes: "hub" }];
-    const R1 = 300, R2 = 560, GAP = 95, SPACING = 46;
-    let ang = -Math.PI / 2;
-    active.forEach((g) => {
-      const list = lists[g[0]], sector = (2 * Math.PI * (list.length + 4)) / total, mid = ang + sector / 2, color = g[2];
-      els.push({ data: { id: "h_" + g[0], label: `${g[1]} (${list.length})`, color, size: 62 }, position: { x: R1 * Math.cos(mid), y: R1 * Math.sin(mid) }, classes: "hub" },
-        { data: { id: "eh_" + g[0], source: "root", target: "h_" + g[0], color } });
-      let i = 0, ring = 0;
-      while (i < list.length) {
-        const r = R2 + ring * GAP, usable = sector * 0.9, cap = Math.max(1, Math.floor((usable * r) / SPACING)), n = Math.min(cap, list.length - i);
-        for (let j = 0; j < n; j++, i++) {
-          const [anchor, parent] = list[i]; const e = S.ent[anchor]; if (!e) continue;
-          const a = mid - usable / 2 + (usable * (j + 0.5)) / n + (ring % 2 ? usable / (2 * cap) : 0);
-          els.push({ data: { id: anchor, anchor, label: e.title.length > 40 ? e.title.slice(0, 38) + "…" : e.title, color: e.priority ? ({ P0: "#ff6b6b", P1: "#f0883e", P2: "#d2b622", P3: "#8b949e" })[e.priority] || color : e.status ? scol(e.status) : color, size: 16 + Math.min(16, (S.rel[anchor] || []).length * 1.5) }, position: { x: r * Math.cos(a), y: r * Math.sin(a) } });
-          els.push({ data: { id: "t_" + anchor, source: parent || "h_" + g[0], target: anchor, color }, classes: "tree" });
-        }
-        ring++;
-      }
-      ang += sector;
-    });
-    if (cross) { const ids = new Set(els.map((e) => e.data.id)); const seen = new Set();
-      for (const [a, rs] of Object.entries(S.rel)) rs.forEach((r) => { const k = [a, r.to].sort().join("|"); if (ids.has(a) && ids.has(r.to) && !seen.has(k) && !a.startsWith("step:") && !r.to.startsWith("step:")) { seen.add(k); els.push({ data: { id: "x_" + k, source: a, target: r.to, color: "#8b98a7" }, classes: "faint" }); } }); }
-    const cy = mountCy($("#cy"), els, { name: "preset", fit: true, padding: 30 });
-    cy.style().selector("node").style({ "font-size": 10, "min-zoomed-font-size": 7, "text-max-width": 130 }).selector("node.hub").style({ "font-size": 22, "min-zoomed-font-size": 0 })
-      .selector("edge").style({ "target-arrow-shape": "none", "curve-style": "straight" }).selector("edge.tree").style({ opacity: 0.35, width: 1 }).selector("edge.faint").style({ opacity: 0.12 }).update();
-    cy.on("dbltap", "node", (ev) => { const n = ev.target.closedNeighborhood().closedNeighborhood(); cy.elements().addClass("dim"); n.removeClass("dim"); cy.animate({ fit: { eles: n, padding: 60 } }, { duration: 350 }); });
-  };
-  draw();
-  $("#main").querySelectorAll("input[data-g]").forEach((i) => (i.onchange = () => { on[i.dataset.g] = i.checked; draw(); }));
-  $("#mm-cross").onchange = (e) => { cross = e.target.checked; draw(); };
-  $("#mm-reset").onclick = () => { S.cy.elements().removeClass("dim"); S.cy.fit(undefined, 30); };
-  $("#mm-fit").onclick = () => S.cy.fit(undefined, 30);
-};
+// ---- mind map: see work.js (Work map)
 
 // ---- stories
 VIEWS_FN.stories = (param) => {
